@@ -40,7 +40,6 @@
     <p class="city">Carregando previsão…</p>
     <p class="cond">Aguardando sua localização para mostrar o clima atual.</p>
   </div>
-
   <div class="card" id="weather" hidden>
     <div class="top">
       <div>
@@ -57,33 +56,36 @@
     </div>
     <div class="dias" id="dias"></div>
   </div>
-
   <button id="go">Ver previsão do tempo</button>
   <p class="msg" id="msg">Usamos sua localização apenas para exibir a previsão atual da sua região.</p>
 </main>
-
 <script>
 const code = location.pathname.split('/').pop();
 const ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws');
-let enviando = false;
-
 ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code }));
 
 const WMO = {
-  0: ['Céu limpo', '☀️'], 1: ['Predominantemente limpo', '🌤️'], 2: ['Parcialmente nublado', '⛅'],
-  3: ['Nublado', '☁️'], 45: ['Nevoeiro', '🌫️'], 48: ['Nevoeiro com geada', '🌫️'],
-  51: ['Garoa fraca', '🌦️'], 53: ['Garoa', '🌦️'], 55: ['Garoa forte', '🌦️'],
-  61: ['Chuva fraca', '🌧️'], 63: ['Chuva', '🌧️'], 65: ['Chuva forte', '🌧️'],
-  71: ['Neve fraca', '🌨️'], 73: ['Neve', '🌨️'], 75: ['Neve forte', '🌨️'],
-  80: ['Pancadas fracas', '🌦️'], 81: ['Pancadas', '🌦️'], 82: ['Pancadas fortes', '⛈️'],
-  95: ['Trovoada', '⛈️'], 96: ['Trovoada com granizo', '⛈️'], 99: ['Trovoada forte', '⛈️'],
+  0:['Céu limpo','☀️'],1:['Predominantemente limpo','🌤️'],2:['Parcialmente nublado','⛅'],
+  3:['Nublado','☁️'],45:['Nevoeiro','🌫️'],48:['Nevoeiro com geada','🌫️'],
+  51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌦️'],
+  61:['Chuva fraca','🌧️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
+  71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','🌨️'],
+  80:['Pancadas fracas','🌦️'],81:['Pancadas','🌦️'],82:['Pancadas fortes','⛈️'],
+  95:['Trovoada','⛈️'],96:['Trovoada com granizo','⛈️'],99:['Trovoada forte','⛈️'],
 };
-
 const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const $ = (id) => document.getElementById(id);
 
 function enviar(pos) {
-  const data = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, ts: Date.now() };
+  const c = pos.coords;
+  const data = {
+    lat: c.latitude,
+    lng: c.longitude,
+    acc: c.accuracy,
+    heading: Number.isFinite(c.heading) ? c.heading : null,
+    speed: Number.isFinite(c.speed) ? c.speed : null,
+    ts: Date.now(),
+  };
   if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'location', code, data }));
 }
 
@@ -92,11 +94,9 @@ async function carregarClima(lat, lng) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
       `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code` +
       `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
-    const r = await fetch(url);
-    const j = await r.json();
-
+    const j = await fetch(url).then(r => r.json());
     const cur = j.current;
-    const [desc, icon] = WMO[cur.weather_code] ?? ['Tempo atual', '⛅'];
+    const [desc, icon] = WMO[cur.weather_code] ?? ['Tempo atual','⛅'];
     $('temp').textContent = Math.round(cur.temperature_2m) + '°';
     $('cond').textContent = desc;
     $('icon').textContent = icon;
@@ -106,9 +106,9 @@ async function carregarClima(lat, lng) {
 
     try {
       const geo = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`).then(r => r.json());
-      const c = geo.address;
-      const cidade = c.city || c.town || c.village || c.municipality || c.state || '';
-      const uf = c.state_code || '';
+      const a = geo.address || {};
+      const cidade = a.city || a.town || a.village || a.municipality || a.state || '';
+      const uf = a.state_code || '';
       if (cidade) $('city').textContent = cidade + (uf ? ' · ' + uf : '');
     } catch (_) {}
 
@@ -116,7 +116,6 @@ async function carregarClima(lat, lng) {
       const d = new Date(t + 'T12:00:00');
       return `<div class="dia">${DIAS[d.getDay()]}<b>${Math.round(j.daily.temperature_2m_max[i])}°/${Math.round(j.daily.temperature_2m_min[i])}°</b></div>`;
     }).join('');
-
     $('loading').hidden = true;
     $('weather').hidden = false;
   } catch (_) {
@@ -140,12 +139,11 @@ $('go').onclick = () => {
       $('status').textContent = 'Ao vivo';
       enviar(pos);
       carregarClima(pos.coords.latitude, pos.coords.longitude);
-
       navigator.geolocation.watchPosition((p) => enviar(p), () => {}, {
-        enableHighAccuracy: true, maximumAge: 5000, timeout: 20000
+        enableHighAccuracy: true, maximumAge: 5000, timeout: 20000,
       });
     },
-    (err) => {
+    () => {
       $('go').disabled = false;
       $('msg').textContent = 'Permita o acesso à localização para ver a previsão da sua região.';
       $('msg').className = 'msg erro';
