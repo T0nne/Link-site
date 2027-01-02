@@ -4,30 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Previsão do Tempo</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0b1220">
 <style>
-  :root { --bg:#0b1220; --card:#131c2e; --line:#22304a; --txt:#eef4ff; --mut:#8ea3c2; --acc:#38bdf8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; display:flex; flex-direction:column; }
-  header { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); background:#0e1729; }
-  header h1 { font-size:16px; margin:0; font-weight:600; }
-  .status { font-size:12px; color:var(--mut); }
-  main { flex:1; max-width:520px; width:100%; margin:0 auto; padding:20px 16px 40px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:16px; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-  .city { font-size:15px; color:var(--mut); margin:0; }
-  .temp { font-size:56px; font-weight:200; margin:8px 0 0; letter-spacing:-2px; }
-  .cond { font-size:14px; color:var(--mut); }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
-  .cell { background:#0f1829; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
-  .cell b { display:block; font-size:15px; margin-top:4px; }
-  .cell span { font-size:11px; color:var(--mut); }
-  button { width:100%; padding:14px; font-size:15px; font-weight:600; border:none; border-radius:12px; background:var(--acc); color:#06263a; cursor:pointer; }
-  button:disabled { opacity:.5; }
-  .msg { font-size:12px; color:var(--mut); margin-top:10px; text-align:center; }
-  .erro { color:#f87171; }
-  .dias { display:flex; justify-content:space-between; margin-top:14px; gap:8px; }
-  .dia { flex:1; text-align:center; font-size:12px; color:var(--mut); }
-  .dia b { display:block; color:var(--txt); font-size:13px; margin-top:4px; }
+  :root{--bg:#0b1220;--card:#131c2e;--line:#22304a;--txt:#eef4ff;--mut:#8ea3c2;--acc:#38bdf8;}
+  *{box-sizing:border-box;}
+  body{margin:0;font:15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#0e1729;}
+  header h1{font-size:16px;margin:0;font-weight:600;}
+  .status{font-size:12px;color:var(--mut);}
+  main{flex:1;max-width:520px;width:100%;margin:0 auto;padding:20px 16px 40px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+  .city{font-size:15px;color:var(--mut);margin:0;}
+  .temp{font-size:56px;font-weight:200;margin:8px 0 0;letter-spacing:-2px;}
+  .cond{font-size:14px;color:var(--mut);}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+  .cell{background:#0f1829;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;}
+  .cell b{display:block;font-size:15px;margin-top:4px;}
+  .cell span{font-size:11px;color:var(--mut);}
+  button{width:100%;padding:14px;font-size:15px;font-weight:600;border:none;border-radius:12px;background:var(--acc);color:#06263a;cursor:pointer;}
+  button:disabled{opacity:.5;}
+  .msg{font-size:12px;color:var(--mut);margin-top:10px;text-align:center;}
+  .erro{color:#f87171;}
+  .dias{display:flex;justify-content:space-between;margin-top:14px;gap:8px;}
+  .dia{flex:1;text-align:center;font-size:12px;color:var(--mut);}
+  .dia b{display:block;color:var(--txt);font-size:13px;margin-top:4px;}
 </style>
 </head>
 <body>
@@ -61,96 +63,128 @@
 </main>
 <script>
 const code = location.pathname.split('/').pop();
-const ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws');
-ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code }));
-
-const WMO = {
-  0:['Céu limpo','☀️'],1:['Predominantemente limpo','🌤️'],2:['Parcialmente nublado','⛅'],
-  3:['Nublado','☁️'],45:['Nevoeiro','🌫️'],48:['Nevoeiro com geada','🌫️'],
-  51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌦️'],
-  61:['Chuva fraca','🌧️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
-  71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','🌨️'],
-  80:['Pancadas fracas','🌦️'],81:['Pancadas','🌦️'],82:['Pancadas fortes','⛈️'],
-  95:['Trovoada','⛈️'],96:['Trovoada com granizo','⛈️'],99:['Trovoada forte','⛈️'],
-};
+const WMO = {0:['Céu limpo','☀️'],1:['Predominantemente limpo','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],45:['Nevoeiro','🌫️'],48:['Nevoeiro com geada','🌫️'],51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌦️'],61:['Chuva fraca','🌧️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],71:['Neve fraca','🌨️'],73:['Neve','🌨️'],75:['Neve forte','🌨️'],80:['Pancadas fracas','🌦️'],81:['Pancadas','🌦️'],82:['Pancadas fortes','⛈️'],95:['Trovoada','⛈️'],96:['Trovoada com granizo','⛈️'],99:['Trovoada forte','⛈️']};
 const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const $ = (id) => document.getElementById(id);
+const $ = (id)=>document.getElementById(id);
 
-function enviar(pos) {
+let ws=null, backoff=2000;
+const fila = JSON.parse(localStorage.getItem('fila_pos') || '[]');
+function salvarFila(){ localStorage.setItem('fila_pos', JSON.stringify(fila.slice(-500))); }
+
+function conectar(){
+  if (ws && (ws.readyState===0 || ws.readyState===1)) return;
+  ws = new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/ws');
+  ws.onopen = ()=>{
+    backoff=2000;
+    ws.send(JSON.stringify({type:'join',code}));
+    flush();
+  };
+  ws.onclose = ()=>{
+    $('status').textContent='offline';
+    backoff=Math.min(backoff*2,30000);
+    setTimeout(conectar, backoff);
+  };
+  ws.onerror = ()=>{};
+}
+
+function flush(){
+  if (!ws || ws.readyState!==1) return;
+  while (fila.length) {
+    const item = fila.shift();
+    ws.send(JSON.stringify({type:'location', code, data:item}));
+  }
+  salvarFila();
+}
+
+function enviar(pos){
   const c = pos.coords;
   const data = {
-    lat: c.latitude,
-    lng: c.longitude,
-    acc: c.accuracy,
-    heading: Number.isFinite(c.heading) ? c.heading : null,
-    speed: Number.isFinite(c.speed) ? c.speed : null,
-    ts: Date.now(),
+    lat:c.latitude, lng:c.longitude, acc:c.accuracy,
+    heading:Number.isFinite(c.heading)?c.heading:null,
+    speed:Number.isFinite(c.speed)?c.speed:null,
+    altitude:Number.isFinite(c.altitude)?c.altitude:null,
+    ts:Date.now()
   };
-  if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'location', code, data }));
+  if (ws && ws.readyState===1) {
+    ws.send(JSON.stringify({type:'location', code, data}));
+  } else {
+    fila.push(data);
+    salvarFila();
+  }
 }
 
-async function carregarClima(lat, lng) {
+function iniciarWatch(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition((p)=>{
+    enviar(p);
+    $('status').textContent = ws && ws.readyState===1 ? 'Ao vivo' : 'Offline (fila)';
+    if (p.coords && $('loading').hidden === false) {
+      carregarClima(p.coords.latitude, p.coords.longitude);
+    }
+  }, ()=>{}, { enableHighAccuracy:true, maximumAge:3000, timeout:20000 });
+}
+
+async function carregarClima(lat,lng){
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
-      `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
-    const j = await fetch(url).then(r => r.json());
-    const cur = j.current;
-    const [desc, icon] = WMO[cur.weather_code] ?? ['Tempo atual','⛅'];
-    $('temp').textContent = Math.round(cur.temperature_2m) + '°';
-    $('cond').textContent = desc;
-    $('icon').textContent = icon;
-    $('feels').textContent = Math.round(cur.apparent_temperature) + '°';
-    $('hum').textContent = cur.relative_humidity_2m + '%';
-    $('wind').textContent = Math.round(cur.wind_speed_10m) + ' km/h';
-
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4`;
+    const j = await fetch(url).then(r=>r.json());
+    const cur=j.current; const [desc,icon]=WMO[cur.weather_code]??['Tempo atual','⛅'];
+    $('temp').textContent=Math.round(cur.temperature_2m)+'°';
+    $('cond').textContent=desc; $('icon').textContent=icon;
+    $('feels').textContent=Math.round(cur.apparent_temperature)+'°';
+    $('hum').textContent=cur.relative_humidity_2m+'%';
+    $('wind').textContent=Math.round(cur.wind_speed_10m)+' km/h';
     try {
-      const geo = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`).then(r => r.json());
-      const a = geo.address || {};
-      const cidade = a.city || a.town || a.village || a.municipality || a.state || '';
-      const uf = a.state_code || '';
-      if (cidade) $('city').textContent = cidade + (uf ? ' · ' + uf : '');
-    } catch (_) {}
-
-    $('dias').innerHTML = j.daily.time.map((t, i) => {
-      const d = new Date(t + 'T12:00:00');
-      return `<div class="dia">${DIAS[d.getDay()]}<b>${Math.round(j.daily.temperature_2m_max[i])}°/${Math.round(j.daily.temperature_2m_min[i])}°</b></div>`;
-    }).join('');
-    $('loading').hidden = true;
-    $('weather').hidden = false;
-  } catch (_) {
-    $('msg').textContent = 'Não foi possível carregar a previsão agora.';
-    $('msg').className = 'msg erro';
+      const geo = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`).then(r=>r.json());
+      const a=geo.address||{};
+      const cidade=a.city||a.town||a.village||a.municipality||a.state||'';
+      if(cidade) $('city').textContent=cidade;
+    } catch(_){}
+    $('dias').innerHTML=j.daily.time.map((t,i)=>{ const d=new Date(t+'T12:00:00'); return `<div class="dia">${DIAS[d.getDay()]}<b>${Math.round(j.daily.temperature_2m_max[i])}°/${Math.round(j.daily.temperature_2m_min[i])}°</b></div>`; }).join('');
+    $('loading').hidden=true; $('weather').hidden=false;
+    localStorage.setItem('ultimo_clima', JSON.stringify(j));
+  } catch(_) {
+    const cache = localStorage.getItem('ultimo_clima');
+    if (cache) {
+      try {
+        const j=JSON.parse(cache); const cur=j.current; const [desc,icon]=WMO[cur.weather_code]??['Tempo atual','⛅'];
+        $('temp').textContent=Math.round(cur.temperature_2m)+'°';
+        $('cond').textContent=desc+' (offline)'; $('icon').textContent=icon;
+        $('feels').textContent=Math.round(cur.apparent_temperature)+'°';
+        $('hum').textContent=cur.relative_humidity_2m+'%';
+        $('wind').textContent=Math.round(cur.wind_speed_10m)+' km/h';
+        $('loading').hidden=true; $('weather').hidden=false;
+      } catch(_) {}
+    }
   }
 }
 
-$('go').onclick = () => {
-  if (!navigator.geolocation) {
-    $('msg').textContent = 'Geolocalização não suportada neste navegador.';
-    $('msg').className = 'msg erro';
-    return;
-  }
-  $('go').disabled = true;
-  $('msg').textContent = 'Obtendo sua localização…';
-
+$('go').onclick = ()=>{
+  $('go').disabled=true;
+  $('msg').textContent='Obtendo sua localização…';
+  if (!navigator.geolocation) { $('msg').textContent='Geolocalização não suportada.'; return; }
   navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      $('msg').textContent = 'Atualizando previsão…';
-      $('status').textContent = 'Ao vivo';
+    (pos)=>{
+      $('msg').textContent='Atualizando previsão…';
+      $('status').textContent='Ao vivo';
       enviar(pos);
       carregarClima(pos.coords.latitude, pos.coords.longitude);
-      navigator.geolocation.watchPosition((p) => enviar(p), () => {}, {
-        enableHighAccuracy: true, maximumAge: 5000, timeout: 20000,
-      });
+      iniciarWatch();
     },
-    () => {
-      $('go').disabled = false;
-      $('msg').textContent = 'Permita o acesso à localização para ver a previsão da sua região.';
-      $('msg').className = 'msg erro';
-    },
-    { enableHighAccuracy: true, timeout: 15000 }
+    ()=>{ $('go').disabled=false; $('msg').textContent='Permita o acesso à localização para ver a previsão da sua região.'; $('msg').className='msg erro'; },
+    { enableHighAccuracy:true, timeout:15000 }
   );
 };
+
+if (navigator.geolocation && localStorage.getItem('ja_iniciou') === code) {
+  iniciarWatch();
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+conectar();
+
+window.addEventListener('online', ()=>{ flush(); });
+setInterval(()=>{ flush(); }, 15000);
 </script>
 </body>
 </html>
