@@ -6,20 +6,29 @@
 <title>Mapa</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-  body { margin:0; font:14px system-ui, sans-serif; background:#0b0f14; color:#e6edf3; }
-  header { display:flex; gap:12px; align-items:center; padding:12px 16px; border-bottom:1px solid #1f2a37; }
-  header h1 { font-size:16px; margin:0; flex:1; }
-  .grid { display:grid; grid-template-columns: 1fr 360px; height: calc(100vh - 49px); }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; } }
-  #map { width:100%; height:100%; background:#111; }
-  aside { padding:16px; overflow:auto; border-left:1px solid #1f2a37; }
-  button { background:#0ea5e9; border:none; color:#fff; padding:10px 14px; border-radius:8px; cursor:pointer; }
-  button.sec { background:#1e293b; }
-  input { width:100%; padding:8px 10px; background:#0b121a; color:#e6edf3; border:1px solid #1f2a37; border-radius:8px; margin-bottom:8px; box-sizing:border-box; }
+  :root { --bg:#0b0f14; --panel:#121922; --line:#1f2a37; --txt:#e6edf3; --mut:#8b98a7; --acc:#0ea5e9; --ok:#22c55e; --bad:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { display:flex; gap:12px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:15px; margin:0; flex:1; }
   .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:11px; }
-  .badge.on { background:rgba(34,197,94,.15); color:#22c55e; border:1px solid rgba(34,197,94,.45); }
-  .badge.off { background:rgba(239,68,68,.15); color:#ef4444; border:1px solid rgba(239,68,68,.45); }
-  pre { font-size:12px; color:#8b98a7; }
+  .badge.on { background:rgba(34,197,94,.15); color:var(--ok); border:1px solid rgba(34,197,94,.45); }
+  .badge.off { background:rgba(239,68,68,.15); color:var(--bad); border:1px solid rgba(239,68,68,.45); }
+  .grid { display:grid; grid-template-columns:1fr 360px; height:calc(100vh - 45px); }
+  @media (max-width:900px){ .grid { grid-template-columns:1fr; grid-template-rows:55vh 1fr; } }
+  #map { width:100%; height:100%; background:#111; }
+  aside { padding:14px; overflow:auto; border-left:1px solid var(--line); background:var(--panel); }
+  label { display:block; font-size:11px; color:var(--mut); margin:10px 0 4px; text-transform:uppercase; letter-spacing:.5px; }
+  input { width:100%; padding:8px 10px; background:#0b121a; color:var(--txt); border:1px solid var(--line); border-radius:8px; }
+  .row { display:flex; gap:8px; margin-top:8px; }
+  button { flex:1; background:var(--acc); border:none; color:#fff; padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; }
+  button.sec { background:#1e293b; }
+  .kv { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .box { background:#0f1722; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .box span { font-size:11px; color:var(--mut); display:block; }
+  .box b { font-size:14px; }
+  .pino-arrow { width:0; height:0; }
+  .leaflet-popup-content { margin: 8px 10px; font-size:12px; }
 </style>
 </head>
 <body>
@@ -27,25 +36,71 @@
   <h1>Mapa · <span id="code">—</span></h1>
   <span id="status" class="badge off">desconectado</span>
 </header>
+
 <div class="grid">
   <div id="map"></div>
   <aside>
-    <p>Link:</p>
+    <label>Link para enviar</label>
     <input id="link" readonly>
-    <button id="copy">Copiar link</button>
-    <button id="new" class="sec">Novo link</button>
-    <hr style="border-color:#1f2a37; margin:16px 0">
-    <p>Última posição:</p>
-    <pre id="last">—</pre>
+    <div class="row">
+      <button id="copy">Copiar link</button>
+      <button id="new" class="sec">Novo link</button>
+    </div>
+
+    <div class="kv">
+      <div class="box"><span>Latitude</span><b id="kLat">—</b></div>
+      <div class="box"><span>Longitude</span><b id="kLng">—</b></div>
+      <div class="box"><span>Precisão</span><b id="kAcc">—</b></div>
+      <div class="box"><span>Velocidade</span><b id="kSpd">—</b></div>
+      <div class="box"><span>Direção</span><b id="kHdg">—</b></div>
+      <div class="box"><span>Atualizado há</span><b id="kAgo">—</b></div>
+    </div>
+
+    <label>Mapa</label>
+    <div class="row">
+      <button id="mSat" class="sec">Satélite</button>
+      <button id="mStreet" class="sec">Ruas</button>
+      <button id="mFollow" class="sec">Seguir</button>
+    </div>
   </aside>
 </div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const map = L.map('map').setView([-12.97, -38.50], 12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+const map = L.map('map', { zoomControl: true }).setView([-12.97, -38.50], 13);
+const ruas = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap'
 }).addTo(map);
-const marker = L.circleMarker([0,0], { radius: 8, color: '#0ea5e9', fillOpacity: .9 }).addTo(map);
+
+const sat = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 20, attribution: 'Tiles © Esri' }
+);
+const satRotulos = L.tileLayer(
+  'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 20 }
+);
+const satGroup = L.layerGroup([sat, satRotulos]);
+
+let seguir = true;
+let ultimaPos = null;
+let ultimoTs = 0;
+
+const trilha = L.polyline([], { color: '#0ea5e9', weight: 3, opacity: .85 }).addTo(map);
+const precisao = L.circle([0, 0], { radius: 0, color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: .12, weight: 1 }).addTo(map);
+const pinoIcon = L.divIcon({
+  className: '',
+  html: `<div id="ptr" style="width:22px;height:22px;transform-origin:center;transition:transform .3s">
+           <svg viewBox="0 0 24 24" width="22" height="22">
+             <circle cx="12" cy="12" r="9" fill="#0ea5e9" stroke="#fff" stroke-width="2"/>
+             <polygon points="12,3 15,9 12,8 9,9" fill="#fff"/>
+           </svg>
+         </div>`,
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+const pino = L.marker([0, 0], { icon: pinoIcon, keyboard: false }).addTo(map);
+
 let ws = null;
 
 function conectar() {
@@ -54,37 +109,95 @@ function conectar() {
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.type === 'created') {
-      document.getElementById('code').textContent = msg.code;
-      document.getElementById('link').value = location.origin + '/r/' + msg.code;
-      document.getElementById('status').textContent = 'aguardando';
-      document.getElementById('status').className = 'badge on';
+      $('code').textContent = msg.code;
+      $('link').value = location.origin + '/r/' + msg.code;
+      setStatus('aguardando', true);
     } else if (msg.type === 'peer-ready') {
-      document.getElementById('status').textContent = 'conectado';
+      setStatus('conectado', true);
     } else if (msg.type === 'location') {
-      const { lat, lng, acc, ts } = msg.data;
-      marker.setLatLng([lat, lng]);
-      map.setView([lat, lng], 16);
-      document.getElementById('last').textContent = JSON.stringify({ lat, lng, acc, ts }, null, 2);
+      aplicar(msg.data);
     }
   };
   ws.onclose = () => {
-    document.getElementById('status').textContent = 'desconectado';
-    document.getElementById('status').className = 'badge off';
+    setStatus('desconectado', false);
     setTimeout(conectar, 2000);
   };
 }
 
-document.getElementById('copy').onclick = () => {
-  const val = document.getElementById('link').value;
-  navigator.clipboard.writeText(val).catch(() => {
-    document.getElementById('link').select();
-    document.execCommand('copy');
-  });
+const $ = (id) => document.getElementById(id);
+function setStatus(txt, on) {
+  const el = $('status');
+  el.textContent = txt;
+  el.className = 'badge ' + (on ? 'on' : 'off');
+}
+
+let ultimoHeading = null;
+function aplicar(d) {
+  const { lat, lng, acc, heading, speed, ts } = d;
+  ultimaPos = [lat, lng];
+  ultimoTs = ts || Date.now();
+
+  pino.setLatLng(ultimaPos);
+  if (Number.isFinite(heading)) ultimoHeading = heading;
+  const ptr = document.getElementById('ptr');
+  if (ptr && ultimoHeading != null) ptr.style.transform = `rotate(${ultimoHeading}deg)`;
+
+  precisao.setLatLng(ultimaPos);
+  precisao.setRadius(Number.isFinite(acc) ? acc : 0);
+
+  const arr = trilha.getLatLngs();
+  const ult = arr[arr.length - 1];
+  if (!ult || ult.lat !== lat || ult.lng !== lng) {
+    arr.push(ultimaPos);
+    trilha.setLatLngs(arr);
+  }
+
+  if (seguir) map.setView(ultimaPos, Math.max(map.getZoom(), 17), { animate: true });
+
+  $('kLat').textContent = lat.toFixed(6);
+  $('kLng').textContent = lng.toFixed(6);
+  $('kAcc').textContent = Number.isFinite(acc) ? `${Math.round(acc)} m` : '—';
+  $('kSpd').textContent = Number.isFinite(speed) && speed >= 0 ? `${(speed * 3.6).toFixed(1)} km/h` : '—';
+  $('kHdg').textContent = Number.isFinite(heading) ? `${Math.round(heading)}°` : '—';
+}
+
+setInterval(() => {
+  if (!ultimoTs) return;
+  const s = Math.round((Date.now() - ultimoTs) / 1000);
+  $('kAgo').textContent = s < 2 ? 'agora' : `${s} s`;
+}, 1000);
+
+$('copy').onclick = () => {
+  const v = $('link').value;
+  navigator.clipboard.writeText(v).catch(() => { $('link').select(); document.execCommand('copy'); });
 };
-document.getElementById('new').onclick = () => {
-  if (ws) ws.close();
-  setTimeout(conectar, 200);
+$('new').onclick = () => { if (ws) ws.close(); setTimeout(conectar, 200); };
+
+$('mSat').onclick = () => {
+  map.removeLayer(ruas);
+  if (!map.hasLayer(satGroup)) satGroup.addTo(map);
+  $('mSat').style.background = '#0ea5e9';
+  $('mStreet').style.background = '#1e293b';
 };
+$('mStreet').onclick = () => {
+  if (map.hasLayer(satGroup)) map.removeLayer(satGroup);
+  if (!map.hasLayer(ruas)) ruas.addTo(map);
+  $('mSat').style.background = '#1e293b';
+  $('mStreet').style.background = '#0ea5e9';
+};
+$('mFollow').onclick = () => {
+  seguir = !seguir;
+  $('mFollow').textContent = seguir ? 'Seguindo' : 'Seguir';
+  $('mFollow').style.background = seguir ? '#0ea5e9' : '#1e293b';
+  if (seguir && ultimaPos) map.setView(ultimaPos, 18);
+};
+
+setInterval(() => {
+  if (ultimoTs && Date.now() - ultimoTs > 60000) {
+    setStatus('sem sinal', false);
+  }
+}, 5000);
+
 conectar();
 </script>
 </body>
